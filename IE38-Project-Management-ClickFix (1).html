@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IE 38 PROJECT MANAGEMENT — ClickFix</title>
+<style>
+  :root{--bg:#f7f7ff;--ink:#243043;--muted:#6b778b;--line:#e6e9f0;--primary:#7aa8ff;--accent:#bfead5;--warn:#ffd9c9;--radius:14px;--shadow:0 10px 30px rgba(35,49,77,.08)}
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial;background:var(--bg);color:var(--ink)}
+  .container{max-width:1200px;margin:20px auto;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .hero{padding:20px;background:linear-gradient(135deg,#dfeaff,#ffe2f5)}
+  .hero h1{margin:0;font-size:24px}
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;font-weight:600;cursor:pointer}
+  .btn.primary{background:var(--primary);color:#fff;border-color:#5c93ff}
+  .tabs{display:flex;border-bottom:1px solid var(--line);background:#fff}
+  .tab{border:0;background:transparent;padding:12px 16px;font-weight:700;cursor:pointer;border-bottom:2px solid transparent}
+  .tab.active{color:#3b6ae6;border-bottom-color:#3b6ae6}
+  .content{padding:16px}
+  .pane{display:none} .pane.active{display:block}
+  .grid-2{display:grid;grid-template-columns:320px 1fr;gap:12px} @media(max-width:960px){.grid-2{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
+  .card .hd{padding:10px 12px;background:#f8fbff;border-bottom:1px solid var(--line);font-weight:800}
+  .card .bd{padding:12px}
+  label{display:block;font-size:12px;font-weight:800;margin-bottom:4px;color:#3e4757}
+  input,select{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  select[multiple]{height:56px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:separate;border-spacing:0;width:100%}
+  thead th{position:sticky;top:0;background:#f8fbff;border-bottom:1px solid var(--line);text-align:left;padding:8px;font-size:12px}
+  tbody td{padding:6px;border-bottom:1px solid var(--line)}
+  .gantt{margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .ghead{display:grid;grid-template-columns:240px 1fr;background:#f8fbff;border-bottom:1px solid var(--line);padding:6px 8px;font-weight:800}
+  .grid{--cols:30;display:grid;grid-template-columns:240px repeat(var(--cols),1fr)}
+  .cell{height:26px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:11px;display:flex;align-items:center;justify-content:center}
+  .meta{position:sticky;left:0;background:#fff;border-right:1px solid var(--line);padding:4px 6px;font-size:12px}
+  .bar{position:absolute;inset:4px;border-radius:8px;background:linear-gradient(90deg,#8fc2ff,#bfd9ff)}
+  .bar::after{content:"";position:absolute;top:0;left:0;bottom:0;background:linear-gradient(90deg,#a6efd7,#c9f7e6);width:var(--p,0%)}
+  .diamond{position:absolute;top:50%;left:50%;width:12px;height:12px;transform:translate(-50%,-50%) rotate(45deg);background:#ffb020;box-shadow:0 0 0 2px #fff}
+  .mini{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="hero"><h1>IE 38 PROJECT MANAGEMENT</h1></div>
+
+  <div class="toolbar">
+    <label for="month" style="font-weight:800">Month</label>
+    <input id="month" type="month" value="2025-09" />
+    <button type="button" class="btn" id="btn-today">Today</button>
+    <button type="button" class="btn primary" id="btn-render">Render</button>
+    <div style="margin-left:auto"></div>
+    <button type="button" class="btn" id="btn-save">Save</button>
+    <button type="button" class="btn" id="btn-load">Load</button>
+    <button type="button" class="btn" id="btn-export">Export CSV</button>
+    <button type="button" class="btn" id="btn-download-html">Download</button>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab active" data-tab="dashboard">Dashboard</button>
+    <button type="button" class="tab" data-tab="table">Table</button>
+    <button type="button" class="tab" data-tab="milestones">Milestones</button>
+    <button type="button" class="tab" data-tab="settings">Settings</button>
+  </div>
+
+  <div class="content">
+    <section class="pane active" id="dashboard">
+      <div class="grid-2">
+        <div class="card">
+          <div class="hd">Add / Edit Task</div>
+          <div class="bd">
+            <div class="row"><div style="flex:1"><label>Task Name</label><input id="f-name" type="text" placeholder="e.g., Survey Pilot" /></div></div>
+            <div class="row">
+              <div style="flex:1;min-width:200px"><label>Assigned (multi)</label><select id="f-assignees" multiple></select><div class="mini">Edit allowed names in Settings.</div></div>
+              <div style="min-width:140px"><label>Milestone?</label><select id="f-milestone"><option>No</option><option>Yes</option></select></div>
+            </div>
+            <div class="row">
+              <div><label>Start</label><input id="f-start" type="date" /></div>
+              <div><label>End</label><input id="f-end" type="date" /></div>
+              <div><label>Progress %</label><input id="f-prog" type="number" min="0" max="100" step="5" value="0" /></div>
+              <div><label>Status</label><select id="f-status"><option>Not Started</option><option>In Progress</option><option>At Risk</option><option>Blocked</option><option>Complete</option></select></div>
+            </div>
+            <div class="row"><button type="button" class="btn primary" id="f-add">Add Task</button><button type="button" class="btn" id="f-clear">Clear</button></div>
+            <div class="mini">Tip: Keep the same number of names when renaming to auto-remap tasks.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="hd">Project Stats</div>
+          <div class="bd">
+            <div class="row">
+              <div class="mini" id="kpis">—</div>
+            </div>
+            <div class="row">
+              <div><label>Filter Assignee</label><select id="fil-assignee"><option value="">All</option></select></div>
+              <div><label>Filter Status</label><select id="fil-status"><option value="">All</option><option>Not Started</option><option>In Progress</option><option>At Risk</option><option>Blocked</option><option>Complete</option></select></div>
+              <div style="align-self:flex-end"><button type="button" class="btn" id="btn-apply-filters">Apply</button></div>
+            </div>
+            <div class="gantt">
+              <div class="ghead"><div>📅 Gantt Timeline</div><div id="gmonth" style="text-align:right"></div></div>
+              <div id="grid" class="grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" id="table">
+      <div class="card"><div class="hd">Raw Data (Excel-Ready)</div>
+        <div class="bd">
+          <div class="table-wrap">
+            <table id="export-table">
+              <thead><tr><th>ID</th><th>Task</th><th>Assignees</th><th>Start</th><th>End</th><th>Duration</th><th>Progress%</th><th>Status</th><th>Milestone?</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" id="milestones">
+      <div class="card"><div class="hd">Milestones</div>
+        <div class="bd">
+          <div class="table-wrap">
+            <table id="milestone-table">
+              <thead><tr><th>ID</th><th>Name</th><th>Target</th><th>Related Task</th><th>Days Until</th><th>Status</th><th>Owner</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="row" style="margin-top:8px"><button type="button" class="btn" id="btn-export-ms">Export Milestones CSV</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" id="settings">
+      <div class="card"><div class="hd">Assignees</div>
+        <div class="bd">
+          <div class="row"><div style="flex:1"><label>Allowed Names (comma-separated)</label><input id="set-names" type="text" placeholder="e.g., Kathrina, Ayeesha" /></div>
+          <div style="min-width:140px"><label>Remap Existing?</label><select id="set-remap"><option>Yes</option><option>No</option></select></div></div>
+          <div class="row"><button type="button" class="btn primary" id="btn-apply-settings">Apply Changes</button><button type="button" class="btn" id="btn-reset">Reset to Defaults</button></div>
+          <div class="mini" id="set-current"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const STORAGE_KEY = "ecoGanttTasks_v4";
+  const SETTINGS_KEY = "ecoGanttSettings_v2";
+  const ALLOWED_DEFAULT = ["Kathrina","Ayeesha"];
+
+  let ALLOWED = [];
+  let tasks = [];
+
+  // Helpers
+  const toDate = s => { const d=new Date(s); return isNaN(d)?null:d; };
+  const days = (a,b)=>{ const da=toDate(a), db=toDate(b); if(!da||!db) return 0; return Math.max(1, Math.round((db-da)/(1000*60*60*24))+1); };
+  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+  const parseNames = txt => txt.split(',').map(s=>s.trim()).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i);
+  const uid = ()=> tasks.length? Math.max(...tasks.map(t=>t.id))+1 : 1;
+
+  function saveSettings(){ localStorage.setItem(SETTINGS_KEY, JSON.stringify({allowed: ALLOWED})); }
+  function loadSettings(){
+    try{ const s=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}"); ALLOWED = (Array.isArray(s.allowed)&&s.allowed.length)? s.allowed : ALLOWED_DEFAULT.slice(); }
+    catch(e){ ALLOWED = ALLOWED_DEFAULT.slice(); }
+  }
+
+  function refreshNameControls(){
+    // Add Task select
+    const sel = $('#f-assignees');
+    sel.innerHTML = ALLOWED.map(n=>'<option value="'+n+'">'+n+'</option>').join('');
+    // Filter select
+    const fil = $('#fil-assignee'); const keep=fil.value;
+    fil.innerHTML = '<option value="">All</option>' + ALLOWED.map(n=>'<option value="'+n+'">'+n+'</option>').join('');
+    if(ALLOWED.includes(keep)) fil.value=keep;
+    // Settings badge
+    $('#set-current').innerText = "Current allowed names: " + (ALLOWED.join(', ')||'—');
+  }
+
+  function applySettings(newList, remap){
+    const prev = ALLOWED.slice();
+    if(remap && prev.length && newList.length===prev.length){
+      tasks.forEach(t=>{ t.assignees = t.assignees.map(a=>{ const i=prev.indexOf(a); return i>=0? newList[i]:a; }); });
+    }
+    ALLOWED = newList.slice();
+    saveSettings();
+    refreshNameControls();
+    renderAll();
+  }
+
+  function renderTable(){
+    const tbody = $('#export-table tbody'); tbody.innerHTML='';
+    tasks.forEach(t=>{
+      const tr=document.createElement('tr');
+      const dur = days(t.start,t.end);
+      tr.innerHTML = '<td>'+t.id+'</td><td>'+t.name+'</td><td>'+t.assignees.join(', ')+'</td><td>'+t.start+'</td><td>'+t.end+'</td><td>'+dur+'</td><td>'+t.progress+'</td><td>'+t.status+'</td><td>'+(t.milestone?'Yes':'No')+'</td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderKPIs(){
+    const total = tasks.length;
+    const done = tasks.filter(t=>t.status==='Complete').length;
+    const totalDur = tasks.map(t=>days(t.start,t.end)).reduce((a,b)=>a+b,0)||1;
+    const progress = Math.round(tasks.reduce((acc,t)=> acc + days(t.start,t.end)*(t.progress/100), 0) / totalDur * 100);
+    const [y,m] = ($('#month').value||'2025-09').split('-').map(Number);
+    const minD=new Date(y,m-1,1), maxD=new Date(y,m-1,new Date(y,m,0).getDate());
+    const due = tasks.filter(t=>{ const d=new Date(t.end); return d && d>=minD && d<=maxD; }).length;
+    $('#kpis').innerText = 'Total: '+total+' • Done: '+done+' • Progress: '+progress+'% • Due this month: '+due;
+  }
+
+  function renderGantt(){
+    const grid = $('#grid'); grid.innerHTML='';
+    const [yy,mm]=($('#month').value||'2025-09').split('-').map(Number); const y=yy, m=mm-1;
+    const dim = new Date(y, m+1, 0).getDate();
+    grid.style.setProperty('--cols', dim);
+    $('#gmonth').innerText = new Date(y,m,1).toLocaleString(undefined,{month:'long',year:'numeric'});
+
+    // Header row
+    const head=document.createElement('div'); head.style.display='contents';
+    const metaH=document.createElement('div'); metaH.className='cell'; metaH.style.position='sticky'; metaH.style.left='0'; metaH.style.background='#f8fbff'; metaH.textContent='Task';
+    head.appendChild(metaH);
+    for(let d=1; d<=dim; d++){ const c=document.createElement('div'); c.className='cell'; c.textContent=d; head.appendChild(c); }
+    grid.appendChild(head);
+
+    const fAss = $('#fil-assignee').value;
+    const fStat = $('#fil-status').value;
+    const today = new Date();
+
+    tasks.forEach(t=>{
+      if(fAss && !t.assignees.includes(fAss)) return;
+      if(fStat && t.status!==fStat) return;
+      const row=document.createElement('div'); row.style.display='contents';
+      const meta=document.createElement('div'); meta.className='meta'; meta.innerHTML='<div style="font-weight:800">'+t.name+'</div><div class="mini">'+(t.assignees.join(', ')||'—')+' • '+t.status+' • '+t.progress+'%</div>';
+      row.appendChild(meta);
+      for(let d=1; d<=dim; d++){ const cell=document.createElement('div'); cell.className='cell'; row.appendChild(cell); }
+      grid.appendChild(row);
+
+      // draw bar
+      const minD=new Date(y,m,1), maxD=new Date(y,m,dim), s=new Date(t.start), e=new Date(t.end);
+      if(e<minD || s>maxD) return;
+      const sDay=Math.max(1, Math.floor((Math.max(s,minD)-minD)/(1000*60*60*24))+1);
+      const eDay=Math.min(dim, Math.floor((Math.min(e,maxD)-minD)/(1000*60*60*24))+1);
+      const span=Math.max(1, eDay-sDay+1);
+      const firstCell = grid.children[grid.children.length-1].children[1 + sDay]; // meta + offset
+      firstCell.style.position='relative';
+      const wrap=document.createElement('div'); wrap.style.position='absolute'; wrap.style.inset='0'; wrap.style.display='grid'; wrap.style.gridTemplateColumns='repeat('+span+',1fr)';
+      const bar=document.createElement('div'); bar.className='bar'; bar.style.setProperty('--p', Math.max(0,Math.min(100,t.progress))+'%');
+      wrap.appendChild(bar); if(t.milestone){ const dia=document.createElement('div'); dia.className='diamond'; bar.appendChild(dia); }
+      firstCell.appendChild(wrap);
+    });
+  }
+
+  function renderMilestones(){
+    const tbody = $('#milestone-table tbody'); tbody.innerHTML='';
+    tasks.filter(t=>t.milestone).forEach(t=>{
+      const diff = Math.ceil((toDate(t.end) - new Date())/(1000*60*60*24));
+      const status = diff<=0? 'Achieved' : diff<=7? 'Due Soon':'Upcoming';
+      const tr=document.createElement('tr');
+      tr.innerHTML = '<td>M'+t.id+'</td><td>'+t.name+'</td><td>'+t.end+'</td><td>Task '+t.id+'</td><td>'+(isNaN(diff)?'':diff)+'</td><td>'+status+'</td><td>'+t.assignees.join(', ')+'</td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderAll(){ renderTable(); renderKPIs(); renderGantt(); renderMilestones(); }
+
+  // Seed
+  const seed=[
+    {id:1,name:"Kickoff & Charter",assignees:["Kathrina"],start:"2025-09-15",end:"2025-09-17",progress:100,status:"Complete",milestone:false},
+    {id:2,name:"Survey Design & Pilot",assignees:["Ayeesha"],start:"2025-09-18",end:"2025-09-23",progress:60,status:"In Progress",milestone:false},
+    {id:3,name:"Field Data Collection",assignees:["Kathrina"],start:"2025-09-24",end:"2025-10-10",progress:0,status:"Not Started",milestone:false},
+    {id:4,name:"Market & WTP Analysis",assignees:["Ayeesha"],start:"2025-10-11",end:"2025-10-25",progress:0,status:"Not Started",milestone:false},
+    {id:5,name:"Financial Feasibility",assignees:["Kathrina"],start:"2025-10-26",end:"2025-11-05",progress:0,status:"Not Started",milestone:false},
+    {id:6,name:"SWOT & Risk Review",assignees:["Ayeesha"],start:"2025-11-06",end:"2025-11-12",progress:0,status:"Not Started",milestone:false},
+    {id:7,name:"Draft Report & Review",assignees:["Kathrina"],start:"2025-11-13",end:"2025-11-22",progress:0,status:"Not Started",milestone:false},
+    {id:8,name:"Final Docs & Defense Prep",assignees:["Ayeesha"],start:"2025-11-23",end:"2025-12-03",progress:0,status:"Not Started",milestone:false},
+    {id:9,name:"Final Defense",assignees:["Kathrina","Ayeesha"],start:"2025-12-10",end:"2025-12-10",progress:0,status:"Not Started",milestone:true},
+  ];
+
+  // Tabs
+  $$('.tab').forEach(btn=>{
+    btn.addEventListener('click', function(){
+      $$('.tab').forEach(x=>x.classList.remove('active'));
+      btn.classList.add('active');
+      $$('.pane').forEach(p=>p.classList.remove('active'));
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Toolbar actions
+  $('#btn-today').addEventListener('click', ()=>{
+    const n=new Date(); const v=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');
+    $('#month').value=v; renderAll();
+  });
+  $('#btn-render').addEventListener('click', renderAll);
+  $('#btn-save').addEventListener('click', ()=>{ localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); alert('Saved.'); });
+  $('#btn-load').addEventListener('click', ()=>{ const s=localStorage.getItem(STORAGE_KEY); tasks = s? JSON.parse(s) : seed.map(x=>Object.assign({},x)); renderAll(); });
+  $('#btn-export').addEventListener('click', ()=>{
+    const rows=[...document.querySelectorAll('#export-table tr')].map(r=>[...r.cells].map(td=>'"'+(td.innerText||'').replaceAll('"','""')+'"').join(',')).join('\n');
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([rows],{type:'text/csv'})); a.download='gantt_tasks.csv'; a.click();
+  });
+  $('#btn-export-ms').addEventListener('click', ()=>{
+    const rows=[...document.querySelectorAll('#milestone-table tr')].map(r=>[...r.cells].map(td=>'"'+(td.innerText||'').replaceAll('"','""')+'"').join(',')).join('\n');
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([rows],{type:'text/csv'})); a.download='milestones.csv'; a.click();
+  });
+  $('#btn-apply-filters').addEventListener('click', renderAll);
+  $('#btn-download-html').addEventListener('click', ()=>{
+    const tpl=document.documentElement.outerHTML;
+    const baked=tpl.replace('"Kathrina","Ayeesha"', ALLOWED.map(n=>JSON.stringify(n)).join(','));
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([baked],{type:'text/html'})); a.download='IE38-Project-Management-ClickFix.html'; a.click();
+  });
+
+  // Add form
+  $('#f-add').addEventListener('click', ()=>{
+    const name=$('#f-name').value.trim();
+    const ass=[...$('#f-assignees').selectedOptions].map(o=>o.value);
+    const start=$('#f-start').value, end=$('#f-end').value;
+    const progress=clamp(parseInt($('#f-prog').value||'0',10),0,100);
+    const status=$('#f-status').value;
+    const milestone=$('#f-milestone').value==='Yes';
+    if(!name||!start||!end){ alert('Fill Task, Start, End.'); return; }
+    if(ass.some(a=>!ALLOWED.includes(a))){ alert('Assignees must be in allowed list: '+ALLOWED.join(', ')); return; }
+    tasks.push({id:uid(), name, assignees:ass, start, end, progress, status, milestone});
+    $('#f-name').value=''; $('#f-assignees').selectedIndex=-1; $('#f-start').value=''; $('#f-end').value=''; $('#f-prog').value='0'; $('#f-status').value='Not Started'; $('#f-milestone').value='No';
+    renderAll();
+  });
+  $('#f-clear').addEventListener('click', ()=>{ $('#f-name').value=''; $('#f-assignees').selectedIndex=-1; $('#f-start').value=''; $('#f-end').value=''; $('#f-prog').value='0'; $('#f-status').value='Not Started'; $('#f-milestone').value='No'; });
+
+  // Settings
+  $('#btn-apply-settings').addEventListener('click', ()=>{
+    const list=parseNames($('#set-names').value);
+    const remap=$('#set-remap').value==='Yes';
+    if(!list.length){ alert('Enter at least one name.'); return; }
+    applySettings(list, remap);
+  });
+  $('#btn-reset').addEventListener('click', ()=>{ applySettings(ALLOWED_DEFAULT.slice(), true); $('#set-names').value=ALLOWED_DEFAULT.join(', '); });
+
+  // Init
+  (function init(){
+    loadSettings(); refreshNameControls();
+    $('#set-names').value = ALLOWED.join(', ');
+    const s=localStorage.getItem(STORAGE_KEY);
+    tasks = s? JSON.parse(s) : seed.map(x=>Object.assign({},x));
+    // Also populate filter list now
+    renderAll();
+  })();
+
+  // Safety: show any JS error onscreen
+  window.addEventListener('error', function(e){ alert('JS Error: '+e.message); });
+});
+</script>
+</body>
+</html>
