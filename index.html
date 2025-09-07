@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IE 38 PROJECT MANAGEMENT — Online</title>
+<style>
+  :root{
+    --bg:linear-gradient(135deg,#f4fff9 0%,#f0fff6 50%,#eafff2 100%);
+    --ink:#213430; --muted:#6a7a73; --line:#e3eee8;
+    --primary:#6ed3a6; --primary-600:#43c08a;
+    --radius:14px; --shadow:0 10px 30px rgba(33,52,48,.08)
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial;background:var(--bg);color:var(--ink)}
+  .container{max-width:1200px;margin:20px auto;background:#fff;border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .hero{padding:22px;background:linear-gradient(135deg,#dff7ec,#effff7)}
+  .hero h1{margin:0;font-size:24px;font-weight:800;color:#18302a}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:#ffffffd9;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:6;backdrop-filter:blur(10px)}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;font-weight:600;cursor:pointer}
+  .btn.primary{background:var(--primary);color:#0e2a22;border-color:#8ce0bb}
+  .tabs{display:flex;border-bottom:1px solid var(--line);background:#fff}
+  .tab{border:0;background:transparent;padding:12px 16px;font-weight:700;cursor:pointer;border-bottom:2px solid transparent}
+  .tab.active{color:var(--primary-600);border-bottom-color:var(--primary-600)}
+  .content{padding:16px}
+  .pane{display:none}.pane.active{display:block}
+  .grid-2{display:grid;grid-template-columns:320px 1fr;gap:12px}
+  @media(max-width:960px){.grid-2{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
+  .card .hd{padding:10px 12px;background:linear-gradient(180deg,#f9fffb,#f0fbf5);border-bottom:1px solid var(--line);
+    font-weight:800;color:#205646;display:flex;align-items:center;justify-content:space-between}
+  .card .bd{padding:12px}
+  label{display:block;font-size:12px;font-weight:800;margin-bottom:4px;color:#2c3d38}
+  input,select,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;font-family:inherit}
+  select[multiple]{height:56px}
+  input[type="number"]{width:120px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:separate;border-spacing:0;width:100%}
+  thead th{position:sticky;top:0;background:#f5fcf8;border-bottom:1px solid var(--line);text-align:left;padding:8px;font-size:12px}
+  tbody td{padding:6px;border-bottom:1px solid var(--line)}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid var(--line);background:#f5fcf8;color:#205646}
+  .chip.good{background:#dff7ec}
+  .mini{font-size:12px;color:#6a7a73}
+  .gantt{margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  .ghead{display:grid;grid-template-columns:240px 1fr;background:#f5fcf8;border-bottom:1px solid var(--line);padding:6px 8px;font-weight:800;color:#205646}
+  .grid{--cols:30;display:grid;grid-template-columns:240px repeat(var(--cols),1fr)}
+  .cell{height:24px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:11px;display:flex;align-items:center;justify-content:center}
+  .meta{position:sticky;left:0;background:#fff;border-right:1px solid var(--line);padding:4px 6px;font-size:12px}
+  .bar{position:absolute;inset:3px;border-radius:8px;background:linear-gradient(90deg,#aeeed2,#d8f7e9)}
+  .bar::after{content:"";position:absolute;top:0;left:0;bottom:0;background:linear-gradient(90deg,#6ed3a6,#9ee6c9);width:var(--p,0%)}
+  .diamond{position:absolute;top:50%;left:50%;width:12px;height:12px;transform:translate(-50%,-50%) rotate(45deg);background:#89e2bb;box-shadow:0 0 0 2px #fff}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="hero"><h1>IE 38 PROJECT MANAGEMENT</h1></div>
+
+  <div class="toolbar">
+    <label for="month">Month</label>
+    <input id="month" type="month" value="2025-09" />
+    <button type="button" class="btn" id="btn-today">Today</button>
+    <button type="button" class="btn primary" id="btn-render">Render</button>
+    <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+      <span id="conn-chip" class="chip">Cloud: Offline</span>
+      <button type="button" class="btn" id="btn-export">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab active" data-tab="dashboard">Dashboard</button>
+    <button type="button" class="tab" data-tab="table">Table</button>
+    <button type="button" class="tab" data-tab="milestones">Milestones</button>
+    <button type="button" class="tab" data-tab="settings">Settings</button>
+  </div>
+
+  <div class="content">
+    <section class="pane active" id="dashboard">
+      <div class="grid-2">
+        <div class="card">
+          <div class="hd">Add / Edit Task</div>
+          <div class="bd">
+            <div class="row"><div style="flex:1"><label>Task Name</label><input id="f-name" type="text" placeholder="e.g., Survey Pilot" /></div></div>
+            <div class="row">
+              <div style="flex:1;min-width:200px"><label>Assigned (multi)</label><select id="f-assignees" multiple></select><div class="mini" id="names-note"></div></div>
+              <div style="min-width:140px"><label>Milestone?</label><select id="f-milestone"><option>No</option><option>Yes</option></select></div>
+            </div>
+            <div class="row">
+              <div><label>Start</label><input id="f-start" type="date" /></div>
+              <div><label>End</label><input id="f-end" type="date" /></div>
+              <div><label>Progress %</label><input id="f-prog" type="number" min="0" max="100" step="5" value="0" /></div>
+              <div><label>Status</label><select id="f-status"><option>Not Started</option><option>In Progress</option><option>At Risk</option><option>Blocked</option><option>Complete</option></select></div>
+            </div>
+            <div class="row"><button type="button" class="btn primary" id="f-add">Add Task</button><button type="button" class="btn" id="f-clear">Clear</button></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="hd">Project Stats</div>
+          <div class="bd">
+            <div class="row"><div class="mini" id="kpis">—</div></div>
+            <div class="row">
+              <div><label>Filter Assignee</label><select id="fil-assignee"><option value="">All</option></select></div>
+              <div><label>Filter Status</label><select id="fil-status"><option value="">All</option><option>Not Started</option><option>In Progress</option><option>At Risk</option><option>Blocked</option><option>Complete</option></select></div>
+              <div style="align-self:flex-end"><button type="button" class="btn" id="btn-apply-filters">Apply</button></div>
+            </div>
+            <div class="gantt">
+              <div class="ghead"><div>Gantt Timeline</div><div id="gmonth" style="text-align:right"></div></div>
+              <div id="grid" class="grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="hd">Inline Editor</div>
+        <div class="bd">
+          <div class="table-wrap">
+            <table id="tbl">
+              <thead>
+                <tr>
+                  <th>ID</th><th>Task</th><th>Assignees (select)</th><th>Start</th><th>End</th><th>Duration</th><th>Progress%</th><th>Status</th><th>Milestone?</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" id="table">
+      <div class="card"><div class="hd">Raw Data (Excel-Ready)</div>
+        <div class="bd">
+          <div class="table-wrap">
+            <table id="export-table">
+              <thead><tr><th>ID</th><th>Task</th><th>Assignees</th><th>Start</th><th>End</th><th>Duration</th><th>Progress%</th><th>Status</th><th>Milestone?</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" id="milestones">
+      <div class="card"><div class="hd">Milestones</div>
+        <div class="bd">
+          <div class="table-wrap">
+            <table id="milestone-table">
+              <thead><tr><th>ID</th><th>Name</th><th>Target</th><th>Related Task</th><th>Days Until</th><th>Status</th><th>Owner</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" id="settings">
+      <div class="card">
+        <div class="hd"><span>Cloud Status</span><span id="cloud-status" class="mini">Connecting…</span></div>
+        <div class="bd">
+          <div class="row">
+            <div style="flex:1"><label>Allowed Names (comma-separated)</label><input id="set-names" type="text" placeholder="Kathrina, Ayeesha" /></div>
+            <div style="min-width:120px"><label>Remap Existing?</label><select id="set-remap"><option>Yes</option><option>No</option></select></div>
+            <div style="align-self:flex-end"><button type="button" class="btn primary" id="btn-apply-settings">Apply</button></div>
+          </div>
+          <div class="mini" id="names-current" style="margin-bottom:10px"></div>
+          <div class="row" style="margin-top:6px">
+            <button type="button" class="btn" id="btn-pull">Pull</button>
+            <button type="button" class="btn" id="btn-push">Push</button>
+            <button type="button" class="btn primary" id="btn-live">Live: On</button>
+          </div>
+          <div class="mini" id="hint" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Firebase compat SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script>
+(function(){
+  // ==== YOUR PREWIRED CONFIG (valid JSON) ====
+  const CONFIG = {
+    "apiKey": "AIzaSyCnvQDBR6nkUQo8R0_G8lscQrgwLOGGNtg",
+    "authDomain": "gantt-chart-ed21d.firebaseapp.com",
+    "projectId": "gantt-chart-ed21d",
+    "storageBucket": "gantt-chart-ed21d.appspot.com",
+    "messagingSenderId": "133258944534",
+    "appId": "1:133258944534:web:a363c814a4c740f9fb1537",
+    "measurementId": "G-FW6Z2N50SQ"
+  };
+  // ===========================================
+
+  const DEFAULT_WS = (new URLSearchParams(location.search).get('ws')) || 'papiel-cdo';
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const toDate = s => { const d = new Date(s); return isNaN(d) ? null : d; };
+  const days = (a,b)=>{ const da=toDate(a), db=toDate(b); if(!da||!db) return 0; return Math.max(1, Math.round((db-da)/(1000*60*60*24))+1); };
+  const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
+  const parseNames = txt => txt.split(',').map(s=>s.trim()).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i);
+
+  let tasks = [
+    {id:1,name:"Kickoff & Charter",assignees:["Kathrina"],start:"2025-09-15",end:"2025-09-17",progress:100,status:"Complete",milestone:false},
+    {id:2,name:"Survey Design & Pilot",assignees:["Ayeesha"],start:"2025-09-18",end:"2025-09-23",progress:60,status:"In Progress",milestone:false},
+    {id:3,name:"Field Data Collection",assignees:["Kathrina"],start:"2025-09-24",end:"2025-10-10",progress:0,status:"Not Started",milestone:false},
+    {id:4,name:"Market & WTP Analysis",assignees:["Ayeesha"],start:"2025-10-11",end:"2025-10-25",progress:0,status:"Not Started",milestone:false},
+    {id:5,name:"Financial Feasibility",assignees:["Kathrina"],start:"2025-10-26",end:"2025-11-05",progress:0,status:"Not Started",milestone:false},
+    {id:6,name:"SWOT & Risk Review",assignees:["Ayeesha"],start:"2025-11-06",end:"2025-11-12",progress:0,status:"Not Started",milestone:false},
+    {id:7,name:"Draft Report & Review",assignees:["Kathrina"],start:"2025-11-13",end:"2025-11-22",progress:0,status:"Not Started",milestone:false},
+    {id:8,name:"Final Docs & Defense Prep",assignees:["Ayeesha"],start:"2025-11-23",end:"2025-12-03",progress:0,status:"Not Started",milestone:false},
+    {id:9,name:"Final Defense",assignees:["Kathrina","Ayeesha"],start:"2025-12-10",end:"2025-12-10",progress:0,status:"Not Started",milestone:true}
+  ];
+  let ALLOWED = ["Kathrina","Ayeesha"];
+
+  const fb = { app:null, db:null, auth:null, docRef:null, unsub:null };
+
+  function setChip(text, good){
+    const chip = $('#conn-chip'); if(chip){ chip.textContent=text; chip.className = 'chip ' + (good ? 'good' : ''); }
+    $('#cloud-status').textContent = text;
+  }
+
+  function uid(){ return tasks.length ? Math.max(...tasks.map(t=>t.id))+1 : 1; }
+
+  function renderEditor(){
+    const tbody = $('#tbl tbody'); tbody.innerHTML='';
+    tasks.forEach(t=>{
+      const tr=document.createElement('tr');
+      const opts=ALLOWED.map(n=>`<option value="${n}" ${t.assignees.includes(n)?'selected':''}>${n}</option>`).join('');
+      tr.innerHTML = `
+        <td>${t.id}</td>
+        <td><input type="text" value="${t.name}"/></td>
+        <td><select multiple size="${Math.min(6,Math.max(2,ALLOWED.length))}">${opts}</select><div class="mini">${t.assignees.join(', ')||'—'}</div></td>
+        <td><input type="date" value="${t.start}"/></td>
+        <td><input type="date" value="${t.end}"/></td>
+        <td class="dur">${days(t.start,t.end)}</td>
+        <td><input type="number" min="0" max="100" step="5" value="${t.progress}"/></td>
+        <td><select>${["Not Started","In Progress","At Risk","Blocked","Complete"].map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}</select></td>
+        <td><select><option ${t.milestone?'':'selected'}>No</option><option ${t.milestone?'selected':''}>Yes</option></select></td>
+        <td><button class="btn btn-up" type="button">↑</button><button class="btn btn-down" type="button">↓</button><button class="btn btn-del" type="button">Delete</button></td>`;
+      tbody.appendChild(tr);
+
+      const inputs = tr.querySelectorAll('input, select');
+      inputs.forEach(el=> el.addEventListener('input', ()=>{
+        const idx = [...tbody.children].indexOf(tr);
+        const ass = [...tr.querySelector('select[multiple]').selectedOptions].map(o=>o.value);
+        tasks[idx].name = tr.querySelector('input[type="text"]').value.trim();
+        tasks[idx].assignees = ass;
+        tasks[idx].start = tr.querySelectorAll('input[type="date"]')[0].value;
+        tasks[idx].end   = tr.querySelectorAll('input[type="date"]')[1].value;
+        tasks[idx].progress = clamp(parseInt(tr.querySelector('input[type="number"]').value||0,10),0,100);
+        tasks[idx].status = tr.querySelectorAll('select')[1].value;
+        tasks[idx].milestone = tr.querySelectorAll('select')[2].value === 'Yes';
+        tr.querySelector('.dur').textContent = days(tasks[idx].start,tasks[idx].end);
+        tr.querySelector('.mini').textContent = ass.join(', ')||'—';
+        renderKPIs(); renderGantt(); renderMilestones(); pushDebounced();
+      }));
+
+      tr.querySelector('.btn-up').onclick = ()=>{ const idx=[...tbody.children].indexOf(tr); if(idx>0){ [tasks[idx-1],tasks[idx]]=[tasks[idx],tasks[idx-1]]; renderAll(); pushDebounced(); } };
+      tr.querySelector('.btn-down').onclick = ()=>{ const idx=[...tbody.children].indexOf(tr); if(idx<tasks.length-1){ [tasks[idx+1],tasks[idx]]=[tasks[idx],tasks[idx+1]]; renderAll(); pushDebounced(); } };
+      tr.querySelector('.btn-del').onclick = ()=>{ const idx=[...tbody.children].indexOf(tr); tasks.splice(idx,1); renderAll(); pushDebounced(); };
+    });
+  }
+
+  function renderTable(){
+    const tbody = $('#export-table tbody'); tbody.innerHTML='';
+    tasks.forEach(t=>{
+      const tr=document.createElement('tr'), dur=days(t.start,t.end);
+      tr.innerHTML = `<td>${t.id}</td><td>${t.name}</td><td>${t.assignees.join(', ')}</td><td>${t.start}</td><td>${t.end}</td><td>${dur}</td><td>${t.progress}</td><td>${t.status}</td><td>${t.milestone?'Yes':'No'}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderKPIs(){
+    const total = tasks.length;
+    const done  = tasks.filter(t=>t.status==='Complete').length;
+    const totalDur = tasks.map(t=>days(t.start,t.end)).reduce((a,b)=>a+b,0)||1;
+    const progress = Math.round(tasks.reduce((acc,t)=> acc + days(t.start,t.end)*(t.progress/100), 0) / totalDur * 100);
+    const [y,m] = ($('#month').value||'2025-09').split('-').map(Number);
+    const minD=new Date(y,m-1,1), maxD=new Date(y,m-1,new Date(y,m,0).getDate());
+    const due = tasks.filter(t=>{ const d=new Date(t.end); return d && d>=minD && d<=maxD; }).length;
+    $('#kpis').textContent = `Total: ${total} • Done: ${done} • Progress: ${progress}% • Due this month: ${due}`;
+  }
+
+  function renderGantt(){
+    const grid = $('#grid'); grid.innerHTML='';
+    const [yy,mm]=($('#month').value||'2025-09').split('-').map(Number); const y=yy, m=mm-1;
+    const dim = new Date(y, m+1, 0).getDate();
+    grid.style.setProperty('--cols', dim);
+    $('#gmonth').textContent = new Date(y,m,1).toLocaleString(undefined,{month:'long',year:'numeric'});
+
+    const head=document.createElement('div'); head.style.display='contents';
+    const metaH=document.createElement('div'); metaH.className='cell'; metaH.style.position='sticky'; metaH.style.left='0'; metaH.style.background='#f5fcf8'; metaH.textContent='Task';
+    head.appendChild(metaH);
+    for(let d=1; d<=dim; d++){ const c=document.createElement('div'); c.className='cell'; c.textContent=d; head.appendChild(c); }
+    grid.appendChild(head);
+
+    const fAss=$('#fil-assignee').value, fStat=$('#fil-status').value;
+
+    tasks.forEach(t=>{
+      if(fAss && !t.assignees.includes(fAss)) return;
+      if(fStat && t.status!==fStat) return;
+      const row=document.createElement('div'); row.style.display='contents';
+      const meta=document.createElement('div'); meta.className='meta';
+      meta.innerHTML=`<div style="font-weight:800">${t.name}</div><div class="mini">${t.assignees.join(', ')||'—'} • ${t.status} • ${t.progress}%</div>`;
+      row.appendChild(meta);
+      for(let d=1; d<=dim; d++){ const cell=document.createElement('div'); cell.className='cell'; row.appendChild(cell); }
+      grid.appendChild(row);
+
+      const minD=new Date(y,m,1), maxD=new Date(y,m,dim), s=new Date(t.start), e=new Date(t.end);
+      if(e<minD || s>maxD) return;
+      const sDay=Math.max(1, Math.floor((Math.max(s,minD)-minD)/(1000*60*60*24))+1);
+      const eDay=Math.min(dim, Math.floor((Math.min(e,maxD)-minD)/(1000*60*60*24))+1);
+      const span=Math.max(1, eDay-sDay+1);
+      const firstRow = grid.children[grid.children.length-1];
+      const firstCell = firstRow.children[1 + sDay]; // sticky meta is col 0
+      firstCell.style.position='relative';
+      const wrap=document.createElement('div'); wrap.style.position='absolute'; wrap.style.inset='0';
+      wrap.style.display='grid'; wrap.style.gridTemplateColumns=`repeat(${span},1fr)`;
+      const bar=document.createElement('div'); bar.className='bar'; bar.style.setProperty('--p', Math.max(0,Math.min(100,t.progress))+'%');
+      wrap.appendChild(bar); if(t.milestone){ const dia=document.createElement('div'); dia.className='diamond'; bar.appendChild(dia); }
+      firstCell.appendChild(wrap);
+    });
+  }
+
+  function renderMilestones(){
+    const tbody = $('#milestone-table tbody'); tbody.innerHTML='';
+    tasks.filter(t=>t.milestone).forEach(t=>{
+      const diff = Math.ceil((toDate(t.end) - new Date())/(1000*60*60*24));
+      const status = diff<=0? 'Achieved' : diff<=7? 'Due Soon':'Upcoming';
+      const tr=document.createElement('tr');
+      tr.innerHTML = `<td>M${t.id}</td><td>${t.name}</td><td>${t.end}</td><td>Task ${t.id}</td><td>${isNaN(diff)?'':diff}</td><td>${status}</td><td>${t.assignees.join(', ')}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderAll(){ renderEditor(); renderTable(); renderKPIs(); renderGantt(); renderMilestones(); }
+
+  // UI
+  $$('.tab').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      $$('.tab').forEach(x=>x.classList.remove('active'));
+      btn.classList.add('active');
+      $$('.pane').forEach(p=>p.classList.remove('active'));
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+  $('#btn-today').addEventListener('click', ()=>{ const n=new Date(); const v=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0'); $('#month').value=v; renderAll(); });
+  $('#btn-render').addEventListener('click', renderAll);
+  $('#btn-apply-filters').addEventListener('click', renderAll);
+  $('#btn-export').addEventListener('click', ()=>{
+    const rows=[...document.querySelectorAll('#export-table tr')].map(r=>[...r.cells].map(td=>'"'+(td.innerText||'').replaceAll('"','""')+'"').join(',')).join('\n');
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([rows],{type:'text/csv'})); a.download='gantt_tasks.csv'; a.click();
+  });
+  $('#f-add').addEventListener('click', ()=>{
+    const name=$('#f-name').value.trim();
+    const ass=[...$('#f-assignees').selectedOptions].map(o=>o.value);
+    const start=$('#f-start').value, end=$('#f-end').value;
+    const progress=clamp(parseInt($('#f-prog').value||'0',10),0,100);
+    const status=$('#f-status').value;
+    const milestone=$('#f-milestone').value==='Yes';
+    if(!name||!start||!end){ alert('Fill Task, Start, End.'); return; }
+    tasks.push({id:uid(), name, assignees:ass, start, end, progress, status, milestone});
+    renderAll(); pushDebounced();
+  });
+  $('#f-clear').addEventListener('click', ()=>{ $('#f-name').value=''; $('#f-assignees').selectedIndex=-1; $('#f-start').value=''; $('#f-end').value=''; $('#f-prog').value='0'; $('#f-status').value='Not Started'; $('#f-milestone').value='No'; });
+
+  // Settings: allowed names
+  function refreshAllowedUI(){
+    $('#names-current').textContent = "Current allowed names: " + (ALLOWED.join(', ')||'—');
+    const sel = $('#f-assignees'); sel.innerHTML = ALLOWED.map(n=>`<option value="${n}">${n}</option>`).join('');
+    const fil = $('#fil-assignee'); fil.innerHTML = '<option value="">All</option>' + ALLOWED.map(n=>`<option value="${n}">${n}</option>`).join('');
+    $('#names-note').textContent = "Names: " + ALLOWED.join(', ');
+  }
+  $('#btn-apply-settings').addEventListener('click', ()=>{
+    const list = parseNames($('#set-names').value||'');
+    if(!list.length){ alert('Enter at least one name.'); return; }
+    const remap = $('#set-remap').value === 'Yes';
+    const prev = ALLOWED.slice();
+    if(remap && prev.length && list.length===prev.length){
+      tasks.forEach(t=>{
+        t.assignees = t.assignees.map(a=>{ const i=prev.indexOf(a); return i>=0 ? list[i] : a; });
+      });
+    }
+    ALLOWED = list.slice(); refreshAllowedUI(); renderAll(); pushDebounced();
+  });
+
+  // Firebase boot
+  (async function initFirebase(){
+    try{
+      const app = firebase.initializeApp(CONFIG);
+      const db = firebase.firestore();
+      const auth = firebase.auth();
+      await auth.signInAnonymously();
+      fb.app=app; fb.db=db; fb.auth=auth;
+      fb.docRef = db.doc('ie38_boards/'+DEFAULT_WS);
+      setChip('Cloud: Connected', true);
+      $('#hint').textContent = 'Connected to workspace "'+DEFAULT_WS+'". Live is ON.';
+      // Live on by default
+      fb.unsub = fb.docRef.onSnapshot(snap=>{
+        if(!snap.exists) return;
+        const data = snap.data()||{};
+        if(Array.isArray(data.tasks)) tasks = data.tasks;
+        if(Array.isArray(data.allowed)) ALLOWED = data.allowed;
+        refreshAllowedUI(); renderAll();
+      });
+    }catch(e){
+      setChip('Cloud: Error', false);
+      $('#hint').textContent = 'Error: '+e.message+' • Enable Anonymous sign-in and allow ie38_boards/* in Firestore rules.';
+    }
+  })();
+
+  async function pullFromCloud(){
+    const snap = await fb.docRef.get();
+    if(!snap.exists){ alert('No cloud document yet. Click Push to create it.'); return; }
+    const data = snap.data()||{};
+    tasks = Array.isArray(data.tasks) ? data.tasks : [];
+    if(Array.isArray(data.allowed)) ALLOWED = data.allowed;
+    refreshAllowedUI(); renderAll();
+  }
+  async function pushToCloud(){
+    await fb.docRef.set({ tasks, allowed: ALLOWED, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge:true });
+  }
+  function pushDebounced(){ clearTimeout(pushDebounced._t); pushDebounced._t=setTimeout(()=>{ pushToCloud(); }, 400); }
+
+  $('#btn-pull').addEventListener('click', pullFromCloud);
+  $('#btn-push').addEventListener('click', pushToCloud);
+  $('#btn-live').addEventListener('click', ()=>{
+    if(fb.unsub){ fb.unsub(); fb.unsub=null; $('#btn-live').textContent='Live: Off'; setChip('Cloud: Connected', true); }
+    else { fb.unsub = fb.docRef.onSnapshot(()=>pullFromCloud()); $('#btn-live').textContent='Live: On'; setChip('Cloud: Live', true); }
+  });
+
+  // first render
+  refreshAllowedUI(); renderAll();
+})();
+</script>
+</body>
+</html>
